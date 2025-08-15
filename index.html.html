@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>可搜索表格 - 草料二维码版</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 15px;
+            max-width: 100%;
+            overflow-x: auto;
+        }
+        .search-container {
+            margin-bottom: 15px;
+            display: flex;
+            gap: 10px;
+        }
+        #searchInput {
+            padding: 10px;
+            flex: 1;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        #rowsPerPage {
+            padding: 10px;
+            width: 80px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 15px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+            position: sticky;
+            top: 0;
+        }
+        tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        tr:hover {
+            background-color: #f1f1f1;
+        }
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+        }
+        .pagination button {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            background-color: white;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        .pagination button.active {
+            background-color: #4CAF50;
+            color: white;
+            border: 1px solid #4CAF50;
+        }
+        .no-results {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <h2>企业数据查询</h2>
+    
+    <div class="search-container">
+        <input type="text" id="searchInput" placeholder="输入姓名/电话/部门搜索...">
+        <select id="rowsPerPage">
+            <option value="10">10行/页</option>
+            <option value="25" selected>25行/页</option>
+            <option value="50">50行/页</option>
+            <option value="100">100行/页</option>
+        </select>
+    </div>
+
+    <table id="dataTable">
+        <thead>
+            <tr>
+                <th>姓名</th>
+                <th>电话</th>
+                <th>部门</th>
+                <th>工号</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody">
+            <!-- 数据将通过JavaScript动态加载 -->
+        </tbody>
+    </table>
+
+    <div class="pagination" id="pagination">
+        <!-- 分页按钮将通过JavaScript动态生成 -->
+    </div>
+
+    <script>
+        // 示例数据（实际使用时替换为你的数据）
+        const tableData = [
+            { name: "张三", phone: "13800138001", department: "销售部", id: "EMP001" },
+            { name: "李四", phone: "13900139002", department: "技术部", id: "EMP002" },
+            { name: "王五", phone: "13700137003", department: "市场部", id: "EMP003" },
+            // 可继续添加更多数据...
+        ];
+
+        // 动态渲染表格
+        let currentPage = 1;
+        let rowsPerPage = 25;
+        let filteredData = [...tableData];
+
+        function renderTable() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const startIdx = (currentPage - 1) * rowsPerPage;
+            const endIdx = startIdx + rowsPerPage;
+            
+            // 过滤数据
+            filteredData = tableData.filter(row => 
+                row.name.toLowerCase().includes(searchTerm) ||
+                row.phone.includes(searchTerm) ||
+                row.department.toLowerCase().includes(searchTerm) ||
+                row.id.toLowerCase().includes(searchTerm)
+            );
+            
+            // 渲染表格内容
+            const tableBody = document.getElementById('tableBody');
+            tableBody.innerHTML = '';
+            
+            if (filteredData.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="4" class="no-results">没有找到匹配的结果</td></tr>';
+            } else {
+                const paginatedData = filteredData.slice(startIdx, endIdx);
+                paginatedData.forEach(row => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${row.name}</td>
+                        <td>${row.phone}</td>
+                        <td>${row.department}</td>
+                        <td>${row.id}</td>
+                    `;
+                    tableBody.appendChild(tr);
+                });
+            }
+            
+            // 渲染分页
+            renderPagination();
+        }
+
+        function renderPagination() {
+            const totalPages = Math.ceil(filteredData.length / rowsPerPage);
+            const paginationDiv = document.getElementById('pagination');
+            paginationDiv.innerHTML = '';
+            
+            if (totalPages > 1) {
+                // 上一页按钮
+                const prevButton = document.createElement('button');
+                prevButton.textContent = '上一页';
+                prevButton.disabled = currentPage === 1;
+                prevButton.addEventListener('click', () => {
+                    if (currentPage > 1) {
+                        currentPage--;
+                        renderTable();
+                    }
+                });
+                paginationDiv.appendChild(prevButton);
+                
+                // 页码按钮
+                for (let i = 1; i <= totalPages; i++) {
+                    const pageButton = document.createElement('button');
+                    pageButton.textContent = i;
+                    if (i === currentPage) {
+                        pageButton.classList.add('active');
+                    }
+                    pageButton.addEventListener('click', () => {
+                        currentPage = i;
+                        renderTable();
+                    });
+                    paginationDiv.appendChild(pageButton);
+                }
+                
+                // 下一页按钮
+                const nextButton = document.createElement('button');
+                nextButton.textContent = '下一页';
+                nextButton.disabled = currentPage === totalPages;
+                nextButton.addEventListener('click', () => {
+                    if (currentPage < totalPages) {
+                        currentPage++;
+                        renderTable();
+                    }
+                });
+                paginationDiv.appendChild(nextButton);
+            }
+        }
+
+        // 初始化事件监听
+        document.getElementById('searchInput').addEventListener('input', () => {
+            currentPage = 1;
+            renderTable();
+        });
+        
+        document.getElementById('rowsPerPage').addEventListener('change', (e) => {
+            rowsPerPage = parseInt(e.target.value);
+            currentPage = 1;
+            renderTable();
+        });
+
+        // 初始渲染
+        renderTable();
+    </script>
+</body>
+</html>
